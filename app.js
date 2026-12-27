@@ -36,7 +36,7 @@
     return s;
   }
   const iconBtn = (name, label, onclick, cls = '') => h('button', { type: 'button', class: 'ib ' + cls, 'aria-label': label, title: label, onclick }, icon(name));
-  const TINTS = ['#2f6bff', '#e2603f', '#0e8fb8', '#b9770e', '#5a62d8', '#c2466f'];
+  const TINTS = ['#2f6bff', '#7a5cf0', '#0e8fb8', '#3d7fd9', '#5a62d8', '#c2466f'];
   const tint = u => TINTS[[...u].reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length];
   const avatar = (p, cls = '') => h('span', { class: 'av ' + cls, style: 'background:' + tint(p.username), 'aria-hidden': 'true' },
     p.name.trim().split(/\s+/).slice(0, 2).map(w => [...w][0]).join('').toUpperCase());
@@ -77,10 +77,8 @@
 
   function stepEmail() {
     authStep(
-      h('h1', {}, 'VaporChat'),
-      h('p', { class: 'lead' }, 'Free messages, photos, voice notes and calls. Pick a username and find your friends.'),
-      h('button', { class: 'google', type: 'button', onclick: async () => { try { await api.google(); } catch { toast("Google sign-in didn't open. Try again."); } } },
-        h('span', { class: 'g', 'aria-hidden': 'true' }, 'G'), 'Continue with Google'),
+      h('h1', {}, 'Sign in'),
+      h('button', { class: 'google', type: 'button', onclick: async () => { try { await api.google(); } catch { toast("Google sign-in didn't open. Try again."); } } }, 'Continue with Google'),
       h('div', { class: 'or' }, 'or use your email'),
       form(async f => {
         const email = f.email.value.trim().toLowerCase();
@@ -191,7 +189,7 @@
   function closeChat() { if (rec) stopRec(false); S.chat = null; document.body.classList.remove('open'); renderChat(); renderList(); }
   function renderChat() {
     const c = S.chat, el = $('#chat');
-    if (!c) { el.replaceChildren(h('div', { class: 'blank' }, h('img', { src: $('#mark').src, alt: '' }), h('p', {}, 'Pick a chat, or type a username to start one.'))); return; }
+    if (!c) { el.replaceChildren(h('div', { class: 'blank' }, h('p', {}, 'Pick a chat, or type a username to start one.'))); return; }
     el.replaceChildren(
       h('header', {}, iconBtn('back', 'Back to chats', closeChat, 'back'), avatar(c.other), h('div', { class: 'who' }, h('b', {}, c.other.name), h('span', {}, '@' + c.other.username)),
         iconBtn('phone', 'Voice call', () => startCall(false)), iconBtn('video', 'Video call', () => startCall(true))),

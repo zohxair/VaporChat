@@ -5,21 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>VaporChat</title>
 <meta name="description" content="Free messages, voice notes, photos, voice calls and video calls. Sign up with Google or email and pick a username.">
-<link rel="icon" href="logo.svg">
+<link rel="icon" href="logo.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/onest@5/index.css">
-<link rel="stylesheet" href="app.css?v=5">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/schibsted-grotesk@5/index.css">
+<link rel="stylesheet" href="app.css?v=6">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="9 12 102 98"><rect x="9" y="12" width="14" height="46" rx="7"/><rect x="31" y="36" width="14" height="50" rx="7"/><rect x="53" y="62" width="14" height="48" rx="7"/><rect x="75" y="36" width="14" height="50" rx="7"/><rect x="97" y="12" width="14" height="46" rx="7"/></symbol></svg>
 <main id="auth" hidden>
-  <canvas id="smoke" aria-hidden="true"></canvas>
-  <div class="brand"><img id="mark" src="logo.svg" alt="">VaporChat</div>
-  <div id="authStep"></div>
+  <div id="sea">
+    <img alt="" fetchpriority="high" src="sea-1200.webp" srcset="sea-1200.webp 1200w, sea-2400.webp 2400w" sizes="(max-width: 760px) 100vw, 72vw">
+    <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+    <p class="name">VaporChat</p>
+    <p class="line">Free messages, photos, voice notes and calls.</p>
+  </div>
+  <div id="authSide"><div id="authStep"></div></div>
 </main>
 <div id="app" hidden>
   <aside id="side">
     <div class="top">
-      <div class="brand"><img src="logo.svg" alt="">VaporChat</div>
+      <div class="brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg>VaporChat</div>
       <input id="find" type="search" placeholder="Find or add a username" aria-label="Find or add a username" autocomplete="off" autocapitalize="none" spellcheck="false">
     </div>
     <nav id="chats" aria-label="Chats"></nav>
@@ -39,7 +46,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <script src="backend.js"></script>
 <script src="demo.js"></script>
-<script src="vapor.js?v=4"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

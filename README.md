@@ -13,3 +13,5 @@ Free web chat: messages, photos, voice notes, voice calls and video calls. Sign 
 3. Put the project URL and publishable key in `config.js`.
 
 With `config.js` empty, the site runs as a demo.
+
+Sea photo: [Unsplash](https://unsplash.com/photos/8jtpJZJcWz4), free to use under the Unsplash License.
