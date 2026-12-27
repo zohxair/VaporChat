@@ -10,6 +10,6 @@ Free web chat: messages, photos, voice notes, voice calls and video calls. Sign 
 
 1. Create a Supabase project and run `supabase/schema.sql` in the SQL Editor.
 2. Turn on Google and Email under Authentication, connect an email sender (SMTP), and put `{{ .Token }}` in the Magic Link and Confirm Signup emails.
-3. Put the project URL and anon key in `config.js`.
+3. Put the project URL and publishable key in `config.js`.
 
 With `config.js` empty, the site runs as a demo.
