@@ -62,7 +62,7 @@
 
   // ---------- sign in ----------
   const show = id => ['auth', 'app'].forEach(x => { $('#' + x).hidden = x !== id; });
-  function authStep(...kids) { const f = $('#authStep'); f.replaceChildren(...kids); const i = f.querySelector('input'); if (i) i.focus(); }
+  function authStep(...kids) { const f = $('#authStep'); f.replaceChildren(...kids.filter(Boolean)); const i = f.querySelector('input'); if (i) i.focus(); }
   function form(onSubmit, ...kids) {
     const err = h('p', { class: 'err', role: 'alert' });
     const f = h('form', { novalidate: true, onsubmit: async e => {
