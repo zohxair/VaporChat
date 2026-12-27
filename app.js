@@ -58,7 +58,7 @@
   // ---------- theme ----------
   function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem('vapor-theme', t); } catch {} }
   let saved; try { saved = localStorage.getItem('vapor-theme'); } catch {}
-  setTheme(saved || 'dark');
+  setTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 
   // ---------- sign in ----------
   const show = id => ['auth', 'app'].forEach(x => { $('#' + x).hidden = x !== id; });
@@ -77,8 +77,8 @@
 
   function stepEmail() {
     authStep(
-      h('h1', {}, 'Talk to anyone, free.'),
-      h('p', { class: 'lead' }, 'Messages, voice notes, photos and calls. All you need is a username.'),
+      h('h1', {}, 'VaporChat'),
+      h('p', { class: 'lead' }, 'Free messages, photos, voice notes and calls. Pick a username and find your friends.'),
       h('button', { class: 'google', type: 'button', onclick: async () => { try { await api.google(); } catch { toast("Google sign-in didn't open. Try again."); } } },
         h('span', { class: 'g', 'aria-hidden': 'true' }, 'G'), 'Continue with Google'),
       h('div', { class: 'or' }, 'or use your email'),
@@ -221,7 +221,7 @@
     if (m.kind === 'call') {
       return h('div', { class: 'callrow' + (m.meta.status === 'ended' ? '' : ' miss') }, icon(m.meta.video ? 'video' : 'phone'), callText(m), h('time', {}, time(m.created_at)));
     }
-    const state = m.failed ? h('button', { type: 'button', class: 'retry', onclick: () => push(m) }, 'Not sent. Try again') : h('time', {}, time(m.created_at), own ? (m.pending ? ' · Sending' : m.read_at ? ' · Seen' : ' · Sent') : '');
+    const state = m.failed ? h('button', { type: 'button', class: 'retry', onclick: () => push(m) }, 'Not sent. Try again') : h('time', {}, own ? (m.pending ? 'Sending' : (m.read_at ? 'Seen ' : 'Sent ') + time(m.created_at)) : time(m.created_at));
     let body;
     if (m.kind === 'image') body = imageView(m); else if (m.kind === 'voice') body = voiceView(m); else body = h('p', {}, m.body);
     return h('div', { class: `msg ${own ? 'own' : ''} ${m.kind} ${joined ? 'joined' : ''}` }, h('div', { class: 'b' }, body), state);
