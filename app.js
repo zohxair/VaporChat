@@ -99,12 +99,12 @@
     } }, 'Send a new code');
     authStep(
       h('h1', {}, 'Check your email'),
-      h('p', { class: 'lead' }, 'We sent a 6-digit code to ', h('b', {}, email), '.'),
+      h('p', { class: 'lead' }, 'We sent a code to ', h('b', {}, email), '.'),
       form(async f => {
         const code = f.code.value.replace(/\D/g, '');
-        if (code.length !== 6) throw say('The code has 6 digits.');
+        if (code.length < 6) throw say('Enter the whole code from the email.');
         try { await api.verify(email, code); } catch { throw say("That code didn't work. Check it, or send a new one."); }
-      }, h('label', { for: 'code' }, 'Code'), h('input', { id: 'code', name: 'code', class: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 7 }),
+      }, h('label', { for: 'code' }, 'Code'), h('input', { id: 'code', name: 'code', class: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 14 }),
         h('button', { class: 'primary' }, 'Verify')),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'link', onclick: stepEmail }, 'Change email'), resend),
       api.demo && h('p', { class: 'hint' }, 'Demo: type any 6 digits.'));
