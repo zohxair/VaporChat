@@ -28,10 +28,13 @@ button:disabled { opacity: .55; cursor: default; }
 #auth .brand { display: none; }
 #authStep { width: min(430px, 100%); align-self: center; padding: 24px 0; }
 #authStep h1 { font: 600 clamp(66px, 11vw, 112px)/.86 var(--big); letter-spacing: -.02em; margin-left: -.03em; }
-#biglogo { display: none; }
+#biglogo { display: none; aspect-ratio: 70 / 78; cursor: pointer; }
 @media (min-width: 900px) {
-  #auth { grid-template-columns: minmax(380px, 430px) 1fr; column-gap: clamp(40px, 7vw, 120px); }
-  #biglogo { display: block; align-self: center; justify-self: center; width: min(100%, 74vh, 620px); }
+  #auth { grid-template-columns: minmax(380px, 430px) 1fr; column-gap: clamp(28px, 5vw, 90px); overflow-x: hidden; }
+  #biglogo { display: block; align-self: center; justify-self: center; width: min(100%, 82vh, 760px); }
+}
+@media (max-width: 899px) and (min-height: 760px) {
+  #auth { grid-template-rows: auto 1fr; } #authStep { align-self: start; padding-top: 8px; } #biglogo { display: block; order: -1; width: 210px; margin: 0 0 0 -21px; }
 }
 .lead { color: var(--soft); margin: 18px 0 30px; }
 .lead b { color: #fff; font-weight: 600; }
