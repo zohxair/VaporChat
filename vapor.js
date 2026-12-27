@@ -55,10 +55,10 @@ void main(){
     else { const f = s => { g.font = `600 ${s}px "Barlow Condensed", "Arial Narrow", sans-serif`; }; f(40); f(Math.min(44, 40 * 49 / g.measureText(word).width)); g.textAlign = 'center'; const m = g.measureText(word); g.fillText(word, 28, 24 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); }
     gl.activeTexture(gl.TEXTURE0 + slot); gl.bindTexture(gl.TEXTURE_2D, tex[slot]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, art);
   }
-  let on = 0, mix = 0, word = '', raf = 0, t0 = performance.now() - 40000, eased = 0, late = 0, last = 0, fw = 0, fh = 0, size = .7, mid = [.5, .4], res = 1;
+  let on = 0, mix = 0, word = '', raf = 0, t0 = performance.now() - 40000, eased = 0, costs = [], fw = 0, fh = 0, size = .7, mid = [.5, .4], res = 1;
   function fit() {
     const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return; const d = devicePixelRatio || 1;
-    res = Math.max(1, Math.min(3, d < 1.5 ? d * 1.5 : d) * [1, .75, .6][eased]); if (r.width * r.height * res * res > 9e6) res = Math.sqrt(9e6 / r.width / r.height);
+    res = Math.max(1, Math.min(3, d < 1.75 ? d * 2 : d) * [1, .7, .45][eased]); if (r.width * r.height * res * res > 9e6) res = Math.sqrt(9e6 / r.width / r.height);
     cv.width = Math.round(r.width * res); cv.height = Math.round(r.height * res); fh = Math.min(300, Math.round(r.height / 2)); fw = Math.round(fh * r.width / r.height);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tex[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fw, fh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex[2], 0);
@@ -75,10 +75,13 @@ void main(){
   }
   function frame(t) {
     raf = 0; if (page.hidden || document.hidden) return;
-    if (last && eased < 2 && t - last > 30 && t - last < 400 && ++late > 40) { eased++; late = 0; fit(); } last = t;
-    draw(t); raf = requestAnimationFrame(frame);
+    // Time a few real draws. Only a slow graphics chip lowers the sharpness, not a tab in the background.
+    if (eased < 2 && costs.length < 14) {
+      const a = performance.now(); draw(t); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); costs.push(performance.now() - a);
+      if (costs.length === 14 && costs.slice(4).sort((a, b) => a - b)[5] > 12) { eased++; costs = []; fit(); }
+    } else draw(t); raf = requestAnimationFrame(frame);
   }
-  const go = () => { last = 0; if (!still && !raf) raf = requestAnimationFrame(frame); };
+  const px = new Uint8Array(4), go = () => { if (!still && !raf) raf = requestAnimationFrame(frame); };
   function say(v) { const s = v.split('@')[0].trim().slice(0, 14); if (s === word) return; word = s; on = on ? 0 : 1; paint(on, s); if (still) draw(performance.now()); }
   document.getElementById('authStep').addEventListener('input', e => say(e.target.value));
   new MutationObserver(() => say('')).observe(document.getElementById('authStep'), { childList: true });
