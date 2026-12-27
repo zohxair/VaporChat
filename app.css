@@ -28,6 +28,11 @@ button:disabled { opacity: .55; cursor: default; }
 #auth .brand { display: none; }
 #authStep { width: min(430px, 100%); align-self: center; padding: 24px 0; }
 #authStep h1 { font: 600 clamp(66px, 11vw, 112px)/.86 var(--big); letter-spacing: -.02em; margin-left: -.03em; }
+#biglogo { display: none; }
+@media (min-width: 900px) {
+  #auth { grid-template-columns: minmax(380px, 430px) 1fr; column-gap: clamp(40px, 7vw, 120px); }
+  #biglogo { display: block; align-self: center; justify-self: center; width: min(100%, 74vh, 620px); }
+}
 .lead { color: var(--soft); margin: 18px 0 30px; }
 .lead b { color: #fff; font-weight: 600; }
 .google, .primary { width: 100%; height: 54px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; }
