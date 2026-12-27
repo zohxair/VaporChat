@@ -7,9 +7,8 @@
 <meta name="description" content="Free messages, voice notes, photos, voice calls and video calls. Sign up with Google or email and pick a username.">
 <link rel="icon" href="logo.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/onest@5/index.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/schibsted-grotesk@5/index.css">
-<link rel="stylesheet" href="app.css?v=7">
+<link rel="preload" href="lib/onest.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css?v=8">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="9 12 102 98"><rect x="9" y="12" width="14" height="46" rx="7"/><rect x="31" y="36" width="14" height="50" rx="7"/><rect x="53" y="62" width="14" height="48" rx="7"/><rect x="75" y="36" width="14" height="50" rx="7"/><rect x="97" y="12" width="14" height="46" rx="7"/></symbol></svg>
@@ -41,7 +40,7 @@
 <dialog id="viewer" aria-label="Photo"><img alt="Photo"></dialog>
 <div id="toast" role="status"></div>
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<script src="lib/supabase-2.121.0.js"></script>
 <script src="backend.js?v=2"></script>
 <script src="demo.js?v=2"></script>
 <script src="app.js?v=5"></script>
