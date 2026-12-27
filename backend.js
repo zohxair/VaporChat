@@ -26,6 +26,8 @@ window.createBackend = function (cfg) {
     createProfile: async (username, name) => must(await sb.from('profiles').insert({ id: uid, username, name }).select('id,username,name').single()),
 
     chats: async () => must(await sb.rpc('my_chats')),
+    // Calls are saved as messages, so the list needs nothing extra on the server.
+    calls: async ids => ids.length ? must(await sb.from('messages').select('*').eq('kind', 'call').in('conversation_id', ids.slice(0, 60)).order('created_at', { ascending: false }).limit(80)) : [],
     startChat: async u => must(await sb.rpc('start_chat', { u })),
     async messages(cid, before) {
       let q = sb.from('messages').select('*').eq('conversation_id', cid).order('created_at', { ascending: false }).limit(50);

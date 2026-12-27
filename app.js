@@ -2,7 +2,7 @@
   const cfg = window.VAPOR || {};
   const api = window.__backend || (cfg.url && cfg.anonKey ? window.createBackend(cfg) : window.createDemo());
   const $ = s => document.querySelector(s);
-  const S = { me: null, chats: [], chat: null, msgs: [], older: false };
+  const S = { me: null, tab: 'chats', loaded: false, chats: [], calls: null, missed: false, dial: false, chat: null, msgs: [], older: false };
 
   // ---------- small helpers ----------
   // Text always goes in as text, never as HTML, so a message can't run code.
@@ -25,7 +25,10 @@
     mic: 'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM5 11a7 7 0 0 0 14 0M12 18v3',
     send: 'M12 20V5M5 12l7-7 7 7', back: 'M15 5l-7 7 7 7', plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M18 6L6 18',
     play: 'M8 5l11 7-11 7Z', pause: 'M8 5v14M16 5v14', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
-    out: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9', theme: 'M20 14A8.500 8.500 0 0 1 10 4a8.500 8.500 0 1 0 10 10Z', slash: 'M4 4l16 16'
+    out: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9', theme: 'M20 14A8.500 8.500 0 0 1 10 4a8.500 8.500 0 1 0 10 10Z', slash: 'M4 4l16 16',
+    chat: 'M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z', sliders: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 20a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+    dial: 'M6 3h3l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3ZM18 3v6M15 6h6', copy: 'M10 9h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM5 15a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1',
+    went: 'M7 17L17 7M9 7h8v8', came: 'M17 7L7 17M7 9v8h8', sent: 'M5 12.500l4.500 4.500L19 7', seen: 'M2 12.500l4.500 4.500L16 7M11.500 16l1 1L22 7'
   };
   function icon(name, off) {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -36,7 +39,7 @@
     return s;
   }
   const iconBtn = (name, label, onclick, cls = '') => h('button', { type: 'button', class: 'ib ' + cls, 'aria-label': label, title: label, onclick }, icon(name));
-  const TINTS = ['#2f6bff', '#7a5cf0', '#0e8fb8', '#3d7fd9', '#5a62d8', '#c2466f'];
+  const TINTS = ['#1f3fd0', '#2370bd', '#0d4a88', '#4a55c8', '#2b5fa8', '#53649f'];
   const tint = u => TINTS[[...u].reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length];
   const avatar = (p, cls = '') => h('span', { class: 'av ' + cls, style: 'background:' + tint(p.username), 'aria-hidden': 'true' },
     p.name.trim().split(/\s+/).slice(0, 2).map(w => [...w][0]).join('').toUpperCase());
@@ -56,9 +59,9 @@
   const preview = m => !m ? 'Say hello' : (m.sender_id === S.me.id && m.kind !== 'call' ? 'You: ' : '') + (m.kind === 'text' ? m.body : m.kind === 'image' ? 'Photo' : m.kind === 'voice' ? 'Voice note' : callText(m));
 
   // ---------- theme ----------
-  function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem('vapor-theme', t); } catch {} }
-  let saved; try { saved = localStorage.getItem('vapor-theme'); } catch {}
-  setTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem('vapor-look', t); } catch {} }
+  let saved; try { saved = localStorage.getItem('vapor-look'); } catch {}
+  setTheme(saved === 'dark' ? 'dark' : 'light');
 
   // ---------- sign in ----------
   const show = id => ['auth', 'app'].forEach(x => { $('#' + x).hidden = x !== id; });
@@ -132,66 +135,143 @@
   }
 
   async function onUser(uid) {
-    if (!uid) { if (call) hangUp('ended', true); Object.assign(S, { me: null, chats: [], chat: null, msgs: [] }); document.body.classList.remove('open'); show('auth'); stepEmail(); return; }
+    if (!uid) { if (call) hangUp('ended', true); Object.assign(S, { me: null, tab: 'chats', loaded: false, chats: [], calls: null, chat: null, msgs: [] }); document.body.classList.remove('open'); if (location.hash.startsWith('#/')) history.replaceState(null, '', location.pathname); show('auth'); stepEmail(); return; }
     try { S.me = await api.me(); } catch { toast("Couldn't load your account. Reload the page."); return; }
     if (S.me) enter(); else { show('auth'); stepUsername(); }
   }
   async function enter() {
     show('app');
-    $('#mine').replaceChildren(avatar(S.me), h('div', { class: 'who' }, h('b', {}, S.me.name), h('span', {}, '@' + S.me.username)),
-      iconBtn('theme', 'Switch light or dark', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')),
-      iconBtn('out', 'Sign out', () => api.signOut()));
-    renderChat();
+    S.tab = at().tab; renderTabs(); renderSide(); renderChat();
     api.listen({ onMessage, onRead, onSignal, onReady: sync });
-    await loadChats();
+    await loadChats(); if (S.tab === 'calls') loadCalls();
+    route();
   }
   async function sync() {
-    await loadChats();
+    await loadChats(); if (S.calls) loadCalls();
     if (S.chat) { const id = S.chat.id, rows = await api.messages(id).catch(() => null); if (rows && S.chat && S.chat.id === id) { rows.forEach(upsert); renderMsgs(); } }
     for (const s of await api.recentSignals().catch(() => [])) onSignal(s);
   }
 
   // ---------- chat list ----------
   async function loadChats() {
-    try { S.chats = await api.chats(); } catch { toast("Couldn't load your chats. Check your connection."); return; }
+    try { S.chats = await api.chats(); S.loaded = true; } catch { toast("Couldn't load your chats. Check your connection."); return; }
     if (S.chat) { S.chat = S.chats.find(c => c.id === S.chat.id) || S.chat; if (!document.hidden) S.chat.unread = 0; }
     renderList();
   }
+  const logo = () => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#mark'); s.setAttribute('class', 'mark'); s.setAttribute('aria-hidden', 'true'); s.append(u); return s; };
+  const when = d => day(d) === 'Today' ? time(d) : day(d);
+  const KIND = { image: () => 'image', voice: () => 'mic', call: m => m.meta.video ? 'video' : 'phone' };
   function renderList() {
-    const q = $('#find').value.trim().toLowerCase().replace(/^@/, '');
-    const list = S.chats.filter(c => !q || c.other.username.includes(q) || c.other.name.toLowerCase().includes(q));
-    const n = S.chats.reduce((a, c) => a + Number(c.unread), 0);
+    const n = S.chats.reduce((a, c) => a + (Number(c.unread) ? 1 : 0), 0);
     document.title = (n ? `(${n}) ` : '') + 'VaporChat';
-    const rows = list.map(c => h('button', { type: 'button', class: 'chat' + (S.chat && S.chat.id === c.id ? ' on' : '') + (Number(c.unread) ? ' new' : ''), onclick: () => openChat(c) },
-      avatar(c.other), h('span', { class: 'who' }, h('b', {}, c.other.name), h('span', {}, preview(c.last))),
-      h('span', { class: 'end' }, h('time', {}, c.last ? (day(c.last.created_at) === 'Today' ? time(c.last.created_at) : day(c.last.created_at)) : ''), Number(c.unread) ? h('i', { 'aria-label': c.unread + ' unread' }, String(c.unread)) : '')));
+    const dot = $('#tabs .dot'); if (dot) { dot.textContent = n || ''; dot.hidden = !n; dot.setAttribute('aria-label', n + ' unread'); }
+    if (!S.loaded || S.tab === 'settings') return;
+    const q = $('#find').value.trim().toLowerCase().replace(/^@/, '');
+    const people = S.chats.filter(c => !q || c.other.username.includes(q) || c.other.name.toLowerCase().includes(q));
+    $('#chats').replaceChildren(...(S.tab === 'calls' ? callRows(people, q) : chatRows(people, q)));
+  }
+  function chatRows(people, q) {
+    const rows = people.map(c => h('button', { type: 'button', class: 'chat' + (S.chat && S.chat.id === c.id ? ' on' : '') + (Number(c.unread) ? ' new' : ''), onclick: () => nav('chats', c.other.username) },
+      avatar(c.other), h('span', { class: 'who' }, h('b', {}, c.other.name), h('span', {}, c.last && KIND[c.last.kind] && icon(KIND[c.last.kind](c.last)), preview(c.last))),
+      h('span', { class: 'end' }, h('time', {}, c.last ? when(c.last.created_at) : ''), Number(c.unread) ? h('i', { 'aria-label': c.unread + ' unread' }, String(c.unread)) : '')));
     if (/^[a-z0-9_]{3,20}$/.test(q) && q !== S.me.username && !S.chats.some(c => c.other.username === q))
       rows.push(h('button', { type: 'button', class: 'chat add', onclick: () => addChat(q) }, h('span', { class: 'av plus' }, icon('plus')), h('span', { class: 'who' }, h('b', {}, '@' + q), h('span', {}, 'Start a new chat'))));
     if (!rows.length) rows.push(h('p', { class: 'none' }, q ? 'No match. Type their full username to start a chat.' : 'No chats yet. Type a friend\'s username above to start one.'));
-    $('#chats').replaceChildren(...rows);
+    return rows;
+  }
+
+  // ---------- calls page ----------
+  const wentOut = m => m.sender_id === S.me.id;
+  const isMissed = m => !wentOut(m) && !['ended', 'declined'].includes(m.meta.status);
+  async function loadCalls() { try { S.calls = await api.calls(S.chats.map(c => c.id)); } catch { S.calls = S.calls || []; toast("Couldn't load your calls. Check your connection."); } renderList(); }
+  function addCall(m) { if (S.calls && !S.calls.some(x => x.id === m.id)) { S.calls.unshift(m); if (S.tab === 'calls') renderList(); } }
+  function callRows(people, q) {
+    if (q || S.dial) {
+      if (!people.length) return [h('p', { class: 'none' }, S.chats.length ? 'No match. You can call anyone you have a chat with.' : 'Start a chat with someone first, then you can call them here.')];
+      return people.map(c => h('div', { class: 'item' }, h('button', { type: 'button', class: 'chat', onclick: () => nav('calls', c.other.username) }, avatar(c.other), h('span', { class: 'who' }, h('b', {}, c.other.name), h('span', {}, '@' + c.other.username))),
+        iconBtn('phone', 'Call ' + c.other.name, () => startCall(false, c)), iconBtn('video', 'Video call ' + c.other.name, () => startCall(true, c))));
+    }
+    if (!S.calls) return [];
+    const label = m => { const st = m.meta.status; return isMissed(m) ? 'Missed' : st === 'ended' ? (wentOut(m) ? 'Outgoing' : 'Incoming') : st === 'declined' ? 'Declined' : st === 'busy' ? 'Line was busy' : st === 'failed' ? "Didn't connect" : 'No answer'; };
+    const groups = [];
+    for (const m of S.calls) {
+      const c = S.chats.find(c => c.id === m.conversation_id), g = groups[groups.length - 1]; if (!c || (S.missed && !isMissed(m))) continue;
+      if (g && g.c === c && wentOut(g.m) === wentOut(m) && label(g.m) === label(m) && day(g.m.created_at) === day(m.created_at)) g.n++; else groups.push({ c, m, n: 1 });
+    }
+    if (!groups.length) return [h('p', { class: 'none' }, S.missed ? 'No missed calls.' : 'No calls yet. Tap the phone at the top to call someone.')];
+    return groups.map(({ c, m, n }) => {
+      const kind = m.meta.video ? 'Video call' : 'Voice call';
+      return h('div', { class: 'item' + (isMissed(m) ? ' miss' : '') }, h('button', { type: 'button', class: 'chat' + (S.chat && S.chat.id === c.id ? ' on' : ''), onclick: () => nav('calls', c.other.username) },
+        avatar(c.other), h('span', { class: 'who' }, h('b', {}, c.other.name + (n > 1 ? ` (${n})` : '')), h('span', {}, icon(wentOut(m) ? 'went' : 'came'), label(m) + (m.meta.status === 'ended' && m.meta.secs ? ', ' + clock(m.meta.secs) : ''))),
+        h('span', { class: 'end' }, h('time', {}, when(m.created_at)))),
+        iconBtn(m.meta.video ? 'video' : 'phone', `${kind} ${c.other.name}`, () => startCall(!!m.meta.video, c)));
+    });
+  }
+
+  // ---------- settings page ----------
+  function settingsRows() {
+    const dark = () => document.documentElement.dataset.theme === 'dark';
+    const sw = h('button', { type: 'button', class: 'set', role: 'switch', 'aria-checked': String(dark()), onclick: () => { setTheme(dark() ? 'light' : 'dark'); sw.setAttribute('aria-checked', String(dark())); } }, icon('theme'), h('span', {}, 'Dark mode'), h('i', { class: 'sw' }));
+    return [
+      h('div', { class: 'me' }, avatar(S.me, 'xl'), h('b', {}, S.me.name), h('span', {}, '@' + S.me.username)),
+      h('button', { type: 'button', class: 'set', onclick: async () => { try { await navigator.clipboard.writeText(S.me.username); toast('Username copied.'); } catch { toast(`Your username is ${S.me.username}`); } } }, icon('copy'), h('span', {}, 'Copy my username')),
+      sw,
+      h('button', { type: 'button', class: 'set', onclick: () => api.signOut() }, icon('out'), h('span', {}, 'Sign out'))];
+  }
+
+  // ---------- moving between pages ----------
+  // Each page has its own address (#/chats, #/calls/sana_k), so the phone's back button works.
+  const TABS = { chats: ['chat', 'Chats'], calls: ['phone', 'Calls'], settings: ['sliders', 'Settings'] };
+  function at() { const [, tab, user] = location.hash.split('/'); return { tab: Object.hasOwn(TABS, tab || '') ? tab : 'chats', user: user || null }; }
+  function nav(tab, user) {
+    const to = '#/' + tab + (user ? '/' + user : '');
+    if (to !== location.hash) { if (user && !at().user) history.pushState({ chat: 1 }, '', to); else history.replaceState(user ? history.state : null, '', to); }
+    route();
+  }
+  function back() { if (history.state && history.state.chat) history.back(); else nav(S.tab); }
+  function route() {
+    if (!S.me || !S.loaded) return;
+    const { tab, user } = at(), c = user && S.chats.find(c => c.other.username === user), moved = tab !== S.tab;
+    if (moved) { S.tab = tab; S.dial = S.missed = false; $('#find').value = ''; if (tab === 'calls') loadCalls(); }
+    document.body.classList.toggle('open', !!c);
+    if (c) { if (!S.chat || S.chat.id !== c.id) openChat(c); }
+    else { if (rec) stopRec(false); S.chat = null; renderChat(); }
+    renderTabs(); if (moved) renderSide(); else renderList();
+  }
+  function renderTabs() {
+    $('#tabs').replaceChildren(logo(), ...Object.entries(TABS).map(([id, [ic, label]]) => h('button', { type: 'button', 'aria-current': id === S.tab ? 'page' : null, onclick: () => nav(id) },
+      h('span', { class: 'ti' }, icon(ic), id === 'chats' && h('i', { class: 'dot', hidden: true })), label)));
+  }
+  function renderSide() {
+    const f = $('#find'), hint = S.tab === 'calls' ? 'Search a name to call' : 'Search or add a username';
+    $('#title').textContent = TABS[S.tab][1]; f.hidden = S.tab === 'settings'; f.placeholder = hint; f.setAttribute('aria-label', hint);
+    const calls = S.tab === 'calls', dial = () => { S.dial = !S.dial; f.value = ''; renderSide(); if (S.dial) f.focus(); };
+    $('#acts').replaceChildren(...(calls ? [S.dial ? iconBtn('close', 'Back to your calls', dial) : iconBtn('dial', 'New call', dial)] : S.tab === 'chats' ? [iconBtn('plus', 'New chat', () => f.focus())] : []));
+    $('#filter').hidden = !calls || S.dial;
+    if (calls) $('#filter').replaceChildren(...[['All', false], ['Missed', true]].map(([t, v]) => h('button', { type: 'button', 'aria-pressed': String(S.missed === v), onclick: () => { S.missed = v; renderSide(); } }, t)));
+    $('#chats').replaceChildren(...(S.tab === 'settings' ? settingsRows() : []));
+    renderList();
   }
   async function addChat(u) {
-    try { const id = await api.startChat(u); $('#find').value = ''; await loadChats(); const c = S.chats.find(c => c.id === id); if (c) openChat(c); }
+    try { const id = await api.startChat(u); $('#find').value = ''; await loadChats(); const c = S.chats.find(c => c.id === id); if (c) nav('chats', c.other.username); }
     catch (x) { toast(/not_found/.test(x.message) ? `Nobody is using @${u}.` : "Couldn't start that chat. Try again."); }
   }
 
   // ---------- conversation ----------
   async function openChat(c) {
     if (rec) stopRec(false);
-    S.chat = c; S.msgs = []; S.older = false; c.unread = 0;
-    document.body.classList.add('open'); renderChat(); renderList();
+    S.chat = c; S.msgs = []; S.older = false; c.unread = 0; renderChat(); renderList();
     try {
       const rows = await api.messages(c.id);
       if (S.chat !== c && (!S.chat || S.chat.id !== c.id)) return;
       rows.forEach(upsert); S.older = rows.length === 50; renderMsgs(true); api.markRead(c.id).catch(() => {});
     } catch { toast("Couldn't load messages. Check your connection."); }
   }
-  function closeChat() { if (rec) stopRec(false); S.chat = null; document.body.classList.remove('open'); renderChat(); renderList(); }
   function renderChat() {
     const c = S.chat, el = $('#chat');
-    if (!c) { el.replaceChildren(h('div', { class: 'blank' }, h('p', {}, 'Pick a chat, or type a username to start one.'))); return; }
+    if (!c) { el.replaceChildren(h('div', { class: 'blank' }, logo(), h('p', {}, S.tab === 'calls' ? 'Voice and video calls, free with anyone here.' : 'Pick a chat, or start a new one.'))); return; }
     el.replaceChildren(
-      h('header', {}, iconBtn('back', 'Back to chats', closeChat, 'back'), avatar(c.other), h('div', { class: 'who' }, h('b', {}, c.other.name), h('span', {}, '@' + c.other.username)),
+      h('header', {}, iconBtn('back', 'Back', back, 'back'), avatar(c.other), h('div', { class: 'who' }, h('b', {}, c.other.name), h('span', {}, '@' + c.other.username)),
         iconBtn('phone', 'Voice call', () => startCall(false)), iconBtn('video', 'Video call', () => startCall(true))),
       h('div', { id: 'msgs', onscroll: loadOlder }), h('div', { id: 'bar' }));
     renderBar();
@@ -217,12 +297,12 @@
   function bubble(m, joined) {
     const own = m.sender_id === S.me.id;
     if (m.kind === 'call') {
-      return h('div', { class: 'callrow' + (m.meta.status === 'ended' ? '' : ' miss') }, icon(m.meta.video ? 'video' : 'phone'), callText(m), h('time', {}, time(m.created_at)));
+      return h('div', { class: 'callrow' + (own ? ' own' : '') + (m.meta.status === 'ended' ? '' : ' miss') }, h('span', { class: 'ci' }, icon(m.meta.video ? 'video' : 'phone')), h('span', {}, callText(m)), h('time', {}, time(m.created_at)));
     }
-    const state = m.failed ? h('button', { type: 'button', class: 'retry', onclick: () => push(m) }, 'Not sent. Try again') : h('time', {}, own ? (m.pending ? 'Sending' : (m.read_at ? 'Seen ' : 'Sent ') + time(m.created_at)) : time(m.created_at));
+    const t = h('time', {}, own && !m.pending && h('span', { class: 'sr' }, m.read_at ? 'Seen ' : 'Sent '), m.pending ? 'Sending' : time(m.created_at), own && !m.pending && icon(m.read_at ? 'seen' : 'sent'));
     let body;
     if (m.kind === 'image') body = imageView(m); else if (m.kind === 'voice') body = voiceView(m); else body = h('p', {}, m.body);
-    return h('div', { class: `msg ${own ? 'own' : ''} ${m.kind} ${joined ? 'joined' : ''}` }, h('div', { class: 'b' }, body), state);
+    return h('div', { class: `msg ${own ? 'own' : ''} ${m.kind} ${joined ? 'joined' : ''}` }, h('div', { class: 'b' }, body, !m.failed && t), m.failed && h('button', { type: 'button', class: 'retry', onclick: () => push(m) }, 'Not sent. Try again'));
   }
   const src = m => m.blob ? Promise.resolve(m.local || (m.local = URL.createObjectURL(m.blob))) : api.mediaUrl(m.media_path);
   function imageView(m) {
@@ -261,7 +341,7 @@
 
   // ---------- sending ----------
   async function push(m) {
-    const chat = S.chats.find(c => c.id === m.conversation_id);
+    const chat = S.chats.find(c => c.id === m.conversation_id); if (m.kind === 'call') addCall(m);
     m.failed = false; m.pending = true; if (S.chat && S.chat.id === m.conversation_id) { upsert(m); renderMsgs(true); }
     try {
       const row = await api.send(m.conversation_id, m);
@@ -328,7 +408,7 @@
   // ---------- live updates ----------
   function onMessage(m) {
     const c = S.chats.find(c => c.id === m.conversation_id); if (!c) return void loadChats();
-    const here = S.chat && S.chat.id === c.id;
+    const here = S.chat && S.chat.id === c.id; if (m.kind === 'call') addCall(m);
     if (!c.last || m.created_at >= c.last.created_at) { c.last = m; c.last_at = m.created_at; }
     if (here && !S.msgs.some(x => x.id === m.id && x.pending)) { upsert(m); renderMsgs(); }
     if (m.sender_id !== S.me.id) { if (here && !document.hidden) api.markRead(c.id).catch(() => {}); else c.unread = Number(c.unread) + 1; }
@@ -365,10 +445,10 @@
   }
   async function flush(c) { for (const x of c.queue.splice(0)) await c.pc.addIceCandidate(x).catch(() => {}); }
 
-  async function startCall(video) {
-    if (call || rec || !S.chat) return;
+  async function startCall(video, chat = S.chat) {
+    if (call || rec || !chat) return;
     if (!navigator.mediaDevices) return toast("This browser can't make calls.");
-    const c = call = { id: crypto.randomUUID(), chat: S.chat, video, role: 'out', queue: [] };
+    const c = call = { id: crypto.randomUUID(), chat, video, role: 'out', queue: [] };
     setCall('Calling');
     try { c.stream = await getMedia(video); } catch (e) {
       if (api.demo) c.stream = new MediaStream(); else { cleanUp(); return mediaFail(e, video ? 'camera and microphone' : 'microphone'); }
@@ -443,6 +523,7 @@
   for (const ev of ['loadeddata', 'emptied']) $('#local').addEventListener(ev, e => { $('#call').dataset.cam = ev === 'loadeddata' && e.target.srcObject ? 1 : ''; });
 
   // ---------- start ----------
+  addEventListener('popstate', route);
   $('#find').addEventListener('input', renderList);
   $('#find').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('#chats button'); if (b) b.click(); } });
   $('#viewer').addEventListener('click', () => $('#viewer').close());

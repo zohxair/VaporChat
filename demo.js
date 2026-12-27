@@ -11,16 +11,6 @@ window.createDemo = function () {
   const media = new Map();
   const msg = (cid, sender_id, kind, min, extra) => ({ id: crypto.randomUUID(), conversation_id: cid, sender_id, kind, body: null, media_path: null, meta: {}, created_at: ago(min), read_at: ago(min), ...extra });
 
-  function photo() {
-    const c = document.createElement('canvas'); c.width = 900; c.height = 640;
-    const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 640);
-    g.addColorStop(0, '#17336f'); g.addColorStop(.55, '#ff8a5c'); g.addColorStop(.56, '#1d4c8c'); g.addColorStop(1, '#0a1d42');
-    x.fillStyle = g; x.fillRect(0, 0, 900, 640);
-    x.fillStyle = '#ffe1b8'; x.beginPath(); x.arc(620, 330, 62, Math.PI, 0); x.fill();
-    x.fillStyle = 'rgba(255,225,184,.5)';
-    for (let i = 0; i < 9; i++) x.fillRect(570 - i * 5 + (i % 2) * 14, 372 + i * 26, 100 + i * 7, 5);
-    return new Promise(r => c.toBlob(b => r(URL.createObjectURL(b)), 'image/jpeg', .9));
-  }
   const store = {
     c1: { id: 'c1', other: people.sana, list: [
       msg('c1', 'sana', 'text', 64, { body: 'are you still coming to the beach later?' }),
@@ -30,9 +20,12 @@ window.createDemo = function () {
       msg('c1', 'me', 'voice', 9, { media_path: 'voice', meta: { secs: 7, peaks: peaks(36) } }),
       msg('c1', 'sana', 'call', 4, { meta: { video: true, status: 'ended', secs: 252 } }) ] },
     c2: { id: 'c2', other: people.omar, list: [
+      msg('c2', 'omar', 'call', 1390, { meta: { video: false, status: 'missed', secs: 0 } }),
+      msg('c2', 'omar', 'call', 1386, { meta: { video: false, status: 'missed', secs: 0 } }),
+      msg('c2', 'me', 'call', 1300, { meta: { video: false, status: 'ended', secs: 768 } }),
       msg('c2', 'me', 'text', 200, { body: 'did the new build work?' }),
       msg('c2', 'omar', 'text', 180, { body: 'first try. call me when you can', read_at: null }) ] },
-    c3: { id: 'c3', other: people.lina, list: [ msg('c3', 'me', 'text', 1500, { body: 'happy birthday!' }) ] }
+    c3: { id: 'c3', other: people.lina, list: [ msg('c3', 'me', 'call', 4300, { meta: { video: true, status: 'missed', secs: 0 } }), msg('c3', 'me', 'text', 1500, { body: 'happy birthday!' }) ] }
   };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const mine = m => ({ ...m, sender_id: m.sender_id === 'me' ? me.id : m.sender_id });
@@ -54,6 +47,7 @@ window.createDemo = function () {
         return { id: c.id, other: c.other, last, unread: list.filter(m => m.sender_id !== me.id && !m.read_at).length, last_at: last ? last.created_at : ago(0) };
       }).sort((a, b) => b.last_at.localeCompare(a.last_at));
     },
+    async calls() { return Object.values(store).flatMap(c => c.list.filter(m => m.kind === 'call').map(mine)).sort((a, b) => b.created_at.localeCompare(a.created_at)); },
     async startChat(u) { const c = Object.values(store).find(c => c.other.username === u); if (!c) throw new Error('not_found'); return c.id; },
     async messages(cid, before) { return before ? [] : store[cid].list.map(mine); },
     async send(cid, m) {
@@ -68,7 +62,7 @@ window.createDemo = function () {
       }, 1800);
       return mine(row);
     },
-    async mediaUrl(p) { if (p === 'photo' && !media.has(p)) media.set(p, await photo()); return media.get(p) || null; },
+    async mediaUrl(p) { return p === 'photo' ? 'sea-1200.webp' : media.get(p) || null; },
     async markRead(cid) { store[cid].list.forEach(m => { if (m.sender_id !== 'me') m.read_at = m.read_at || ago(0); }); },
     async signal() {}, async recentSignals() { return []; }, async iceServers() { return []; },
     listen(h) { handlers = h; }
