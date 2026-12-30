@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vapor.zohair.website/sitemap.xml
